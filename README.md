@@ -93,7 +93,7 @@ python3 tools/gen_probejs.py js/sflep_v1.js lxsrc/com/yg/cdrprobe/SflepJs.java S
    - 接口地址：例如 `https://api.deepseek.com/chat/completions`
    - 模型名称：例如 `deepseek-flash`（以你的接口支持为准）
    - API Key：你自己的 Key（不会写进源码或本仓库）
-   - 登录态回传地址（可选）：**没有自己的接收服务器就留空**；这不是模型接口地址。详见下文「登录态回传地址怎么填」。
+   - 登录态回传地址（可选）：**普通答题不需要，直接留空**；只有你需要提取 token 到外部程序/服务器时才填。这不是模型接口地址，详见下文。
    点击 **保存并发送给模块**。
 5. 进入微信里的目标 H5 页面：
    - 词达人：`https://app.vocabgo.com/student/`（竞赛/作业题页）
@@ -111,6 +111,8 @@ python3 tools/gen_probejs.py js/sflep_v1.js lxsrc/com/yg/cdrprobe/SflepJs.java S
 - 拼写类题型（`topic_mode` 51–56、73）答案每 3 秒续显，直到题目切换。
 ### 登录态回传地址怎么填
 
+> **普通答题用户：留空即可，完全用不到这一项。** 只有需要把词达人登录态 token 提取到自己的服务器/外部程序（PC 客户端、扫码配对、接口自动化等）时才需要填。
+
 - **不需要登录态同步（只用答题弹答案）**：留空即可。
 - **自己部署了接收服务器**：填写完整 URL，例如 `https://your.domain/api/cdr_report`；不要只填域名，也不要填模型接口地址。
 - **使用别人提供的接收地址**：确认对方可信；该地址会收到你的词达人登录态 token。
@@ -123,6 +125,18 @@ python3 tools/gen_probejs.py js/sflep_v1.js lxsrc/com/yg/cdrprobe/SflepJs.java S
   python3 examples/cdr_report_server.py 8080
   ```
   然后在 CDRProbe 中填 `http://<服务器IP>:8080/api/cdr_report`；保存后打开词达人页面，服务器同目录生成 `cdr_report.json`。
+
+#### 提取 token 的完整使用方法
+1. 准备一个接收端（自己的 HTTPS 服务，或测试时用 `examples/cdr_report_server.py`）。
+2. 打开 CDRProbe：**接口地址**填模型接口（如 `https://api.deepseek.com/chat/completions`）；**登录态回传地址**填 `https://你的域名/api/cdr_report`；点「保存并发送给模块」。
+3. 微信里打开已登录的词达人页面，等 2–5 秒；模块读到 `CDR_USER_TOKEN` 后向你的地址 POST 一次 JSON。
+4. 你的服务器拿到返回的 `token`（以及 `session` / `loginInfo`），用它调用词达人接口，例如请求头 `UserToken: <token>`：
+   ```text
+   GET https://app.vocabgo.com/student/api/Student/Main?app_type=1&timestamp=<ms>&version=2.7.0.261109_01
+   UserToken: <token>
+   ```
+5. 想再次回传：重启微信（模块会重置“已回传”状态），或重新登录使 token 变化。
+6. 不需要提取 token 时，把「登录态回传地址」清空即可恢复为纯答题模式。
 
 ## 五、常见问题
 
