@@ -1,0 +1,13 @@
+out/
+out-lx/
+dist/
+*.apk
+*.aar
+*.jar
+*.log
+*.log.txt
+__pycache__/
+*.pyc
+.DS_Store
+.idea/
+.gradle/
