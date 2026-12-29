@@ -93,7 +93,7 @@ python3 tools/gen_probejs.py js/sflep_v1.js lxsrc/com/yg/cdrprobe/SflepJs.java S
    - 接口地址：例如 `https://api.deepseek.com/chat/completions`
    - 模型名称：例如 `deepseek-flash`（以你的接口支持为准）
    - API Key：你自己的 Key（不会写进源码或本仓库）
-   - 登录态回传地址（可选）：只在你部署了自己的 HTTPS 接收端时填写，否则留空
+   - 登录态回传地址（可选）：**没有自己的接收服务器就留空**；这不是模型接口地址。详见下文「登录态回传地址怎么填」。
    点击 **保存并发送给模块**。
 5. 进入微信里的目标 H5 页面：
    - 词达人：`https://app.vocabgo.com/student/`（竞赛/作业题页）
@@ -109,11 +109,20 @@ python3 tools/gen_probejs.py js/sflep_v1.js lxsrc/com/yg/cdrprobe/SflepJs.java S
 - 轮询间隔：约 1.2 秒；页面状态变化才写日志。
 - 对词达人题页：从 Vue 组件读取 `topicData`，取题干、选项、题型、`topic_code`、`max_test_time` 等字段，调模型，解析 JSON 答案并用 Toast 显示。
 - 拼写类题型（`topic_mode` 51–56、73）答案每 3 秒续显，直到题目切换。
-- `登录态回传地址`（可选）：页面读到 `localStorage.CDR_USER_TOKEN` / `CDR_USER_SESSION` / `sessionStorage.CDR_LOGIN_INFO` 后，向该地址 POST 一次：
-  ```json
-  {"state":"...","token":"...","session":"...","loginInfo":"...","href":"...","at":123}
+### 登录态回传地址怎么填
+
+- **不需要登录态同步（只用答题弹答案）**：留空即可。
+- **自己部署了接收服务器**：填写完整 URL，例如 `https://your.domain/api/cdr_report`；不要只填域名，也不要填模型接口地址。
+- **使用别人提供的接收地址**：确认对方可信；该地址会收到你的词达人登录态 token。
+- 接收端要求：能接受 `POST`、`Content-Type: application/json`，返回 2xx 即可。
+- 触发时机：微信里打开词达人 H5 后，页面出现 `localStorage.CDR_USER_TOKEN` / `CDR_USER_SESSION` / `sessionStorage.CDR_LOGIN_INFO` 中的一个，模块会向该地址 POST 一次（同一个 token 只发一次）。若 `登录态回传地址` 为空，不上报也不影响答题。
+- 接收到的 JSON 字段：`state`（二维码/OAuth 配对 state，可空）、`token`、`session`（localStorage JSON 字符串）、`loginInfo`（sessionStorage JSON 字符串）、`href`、`at`。
+- 安全：这是登录凭证；请仅使用你自己的 HTTPS 服务，不要把地址填成陌生域名。服务端请勿公开日志。
+- 快速测试：运行仓库内 `examples/cdr_report_server.py`：
+  ```bash
+  python3 examples/cdr_report_server.py 8080
   ```
-  接收端请自行实现；不要填写不可信地址。
+  然后在 CDRProbe 中填 `http://<服务器IP>:8080/api/cdr_report`；保存后打开词达人页面，服务器同目录生成 `cdr_report.json`。
 
 ## 五、常见问题
 
