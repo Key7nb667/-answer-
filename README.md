@@ -1,4 +1,4 @@
-# CDRProbe
+# FUCK词达人
 
 一个运行在 **LSPosed（libxposed API 102）** 下的微信 H5 页面探测与答题辅助模块。
 
